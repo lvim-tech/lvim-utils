@@ -96,6 +96,62 @@ function M.register_click(buf, fn)
     })
 end
 
+---@class LvimUtilsMouseRegion
+---@field claims fun(pos: table): boolean  is the pointer over this frame's chrome?
+---@field press? fun(pos: table): boolean|nil  a click on the chrome; true = a drag starts here
+---@field drag? fun(pos: table)  the pointer moved with the button down (after a `press` that returned true)
+---@field release? fun(pos: table)  the button went up
+---@type table<string, LvimUtilsMouseRegion>
+local regions = {}
+
+---@type LvimUtilsMouseRegion|nil  the region whose drag is in flight
+local active_region = nil
+
+--- Register the CHROME of a frame (the container of an lvim-ui surface: its gutters, the divider between its
+--- panels, its border) with the global mouse layer.
+---
+--- The container is a NON-focusable float, and Neovim skips such a float when it looks for the window under the
+--- pointer: a click on the divider (or any chrome cell that is not a panel) lands on the window BENEATH — the
+--- editor — and focus leaves the frame. A drag from there then runs natively in the editor. With the chrome
+--- registered, a click that no panel takes and that `claims` is swallowed: focus stays where it was.
+---@param id string
+---@param claims fun(pos: table): boolean  `pos` is `getmousepos()`
+---@param handlers? { press?: fun(pos: table): boolean|nil, drag?: fun(pos: table), release?: fun(pos: table) }
+---       a chrome that can be DRAGGED (the divider between two panels): `press` returns true when the click began a drag
+function M.add_region(id, claims, handlers)
+    handlers = handlers or {}
+    regions[id] = { claims = claims, press = handlers.press, drag = handlers.drag, release = handlers.release }
+end
+
+---@param id string
+function M.del_region(id)
+    regions[id] = nil
+end
+
+--- Does a registered frame's chrome lie under the pointer, with no OTHER floating window on top of it?
+---@param m table  getmousepos()
+---@return boolean
+local function over_region(m)
+    if next(regions) == nil then
+        return false
+    end
+    -- another float over the chrome (a popup, a notification) takes the click itself
+    local win = m.winid
+    if win and win ~= 0 and api.nvim_win_is_valid(win) then
+        local c = api.nvim_win_get_config(win)
+        if c.relative and c.relative ~= "" then
+            return false
+        end
+    end
+    for _, region in pairs(regions) do
+        local ok, hit = pcall(region.claims, m)
+        if ok and hit then
+            return true, region
+        end
+    end
+    return false
+end
+
 ---@type boolean  true while a mouse gesture that BEGAN on a panel is still in flight (button down). nvim anchors
 --- a Visual selection to the window where the drag STARTED, so a drag that wanders out of the panel would still
 --- paint back INTO it — the gesture's origin, not the pointer's current position, must decide.
@@ -245,6 +301,18 @@ function M.setup()
             -- drag was no longer "over a panel", passed through as native — and painted a selection back in the
             -- PANEL, over the row's label. Position alone is not enough; the gesture's ORIGIN decides.
             if in_panel_gesture or over_panel() then
+                -- a drag that began on a divider moves it; the release ends it
+                if active_region then
+                    local region = active_region
+                    if lhs:match("Drag") and region.drag then
+                        pcall(region.drag, vim.fn.getmousepos())
+                    elseif lhs:match("LeftRelease") then
+                        active_region = nil
+                        if region.release then
+                            pcall(region.release, vim.fn.getmousepos())
+                        end
+                    end
+                end
                 -- ANY left-release ends the gesture and runs the deferred activation — NOT only `<LeftRelease>`:
                 -- a DOUBLE click ends on `<2-LeftRelease>` (triple on `<3-…>`), and a panel that activates on a
                 -- double click defers its open until release, so only flushing on `<LeftRelease>` left that open
@@ -282,6 +350,20 @@ function M.setup()
         end
         local buf = api.nvim_win_get_buf(win)
         if not is_locked_buf(buf) then
+            -- the chrome of a frame (its divider, its gutters): the click is swallowed and focus stays put — it
+            -- must not fall through to the editor below
+            local over, region = over_region(m)
+            if over then
+                in_panel_gesture = true
+                active_region = nil
+                if region and region.press then
+                    local ok, started = pcall(region.press, m)
+                    if ok and started then
+                        active_region = region
+                    end
+                end
+                return ""
+            end
             in_panel_gesture = false
             return native -- the editor: untouched native click / word-select
         end
