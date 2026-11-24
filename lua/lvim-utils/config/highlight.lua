@@ -173,8 +173,22 @@ return function(c)
         LvimUiMsgAreaMatch = { fg = col(ma.match, "red"), bold = true }, -- the typed query inside an item
 
         -- ── Picker (the finder prompt + its panes) ─────────────────────────────────────────────────────
-        LvimUiPickerPrompt = { fg = col(pk.prompt, "blue"), bg = mtint(col(pk.prompt, "blue"), T.badge), bold = true },
-        LvimUiPickerInput = { fg = col(pk.input, "blue"), bg = mtint(col(pk.input, "blue"), T.input) },
+        -- The search prompt (the same look as lvim-fuzzy's lfz / lvc): the badge before the query a little brighter than a
+        -- plain badge (its own accent blended in), the typed field half way back to the field's own tint — paler than the badge.
+        LvimUiPickerPrompt = {
+            fg = col(pk.prompt, "blue"),
+            bg = hl.blend(col(pk.prompt, "blue"), mtint(col(pk.prompt, "blue"), T.badge), 0.18),
+            bold = true,
+        },
+        LvimUiPickerInput = {
+            fg = col(pk.input, "blue"),
+            bg = hl.blend(mtint(col(pk.prompt, "blue"), T.badge), mtint(col(pk.input, "blue"), T.input), 0.5),
+        },
+        -- the hint in an empty search field ("type to search…"): the accent of the prompt, on the field's tint
+        LvimUiPickerHint = {
+            fg = col(pk.prompt, "blue"),
+            bg = hl.blend(mtint(col(pk.prompt, "blue"), T.badge), mtint(col(pk.input, "blue"), T.input), 0.5),
+        },
         LvimUiPickerCursor = { bg = col(pk.cursor, "blue"), fg = c.bg }, -- the finder input caret (a thin bar via guicursor)
         LvimUiPickerMarker = { fg = col(pk.marker, "red"), bold = true }, -- the multi-select mark dot
         LvimUiPickerSeparator = { fg = col(pk.separator, "red"), bg = panel_bg }, -- the thin divider line
