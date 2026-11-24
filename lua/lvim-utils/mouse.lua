@@ -135,14 +135,8 @@ local function over_region(m)
     if next(regions) == nil then
         return false
     end
-    -- another float over the chrome (a popup, a notification) takes the click itself
-    local win = m.winid
-    if win and win ~= 0 and api.nvim_win_is_valid(win) then
-        local c = api.nvim_win_get_config(win)
-        if c.relative and c.relative ~= "" then
-            return false
-        end
-    end
+    -- (each region decides for itself what lies over its chrome: a popup above it takes the click, the windows
+    -- of other zones beneath it do not)
     for _, region in pairs(regions) do
         local ok, hit = pcall(region.claims, m)
         if ok and hit then
@@ -159,6 +153,31 @@ local in_panel_gesture = false
 
 ---@type fun()|nil  an activation deferred until the mouse button is released (see `defer_activation`)
 local pending = nil
+
+--- A click on a frame's chrome, from a map that runs while the CURRENT buffer is one of the frame's own panels.
+---
+--- A buffer-local `<LeftMouse>` resolves against the current buffer, not the one under the pointer: with the cursor in
+--- a panel, the panel's own map gets EVERY click — including one on the divider beside it, which the global map below
+--- would claim. Such a map calls this first: true = the chrome claimed the click (and a drag may have started), so
+--- there is nothing else to do with it.
+---@param m? table  getmousepos()
+---@return boolean claimed
+function M.region_press(m)
+    m = m or vim.fn.getmousepos()
+    local over, region = over_region(m)
+    if not over then
+        return false
+    end
+    in_panel_gesture = true
+    active_region = nil
+    if region and region.press then
+        local ok, started = pcall(region.press, m)
+        if ok and started then
+            active_region = region
+        end
+    end
+    return true
+end
 
 --- Defer an activation that SWITCHES WINDOWS until the mouse button is RELEASED.
 ---
@@ -343,6 +362,13 @@ function M.setup()
     ---@return string
     local function panel_click(native, count)
         local m = vim.fn.getmousepos()
+        -- the chrome of a frame (its divider, its gutters), decided BEFORE the window under the pointer — there may be
+        -- none there at all (`winid` is 0 over the gap between two panels): the click is swallowed and focus stays put
+        -- — it must not fall through to whatever lies beneath the frame (the editor, or a zone's panel the frame is
+        -- stacked over)
+        if M.region_press(m) then
+            return ""
+        end
         local win = m.winid
         if not (win and win ~= 0 and api.nvim_win_is_valid(win)) then
             in_panel_gesture = false
@@ -350,20 +376,6 @@ function M.setup()
         end
         local buf = api.nvim_win_get_buf(win)
         if not is_locked_buf(buf) then
-            -- the chrome of a frame (its divider, its gutters): the click is swallowed and focus stays put — it
-            -- must not fall through to the editor below
-            local over, region = over_region(m)
-            if over then
-                in_panel_gesture = true
-                active_region = nil
-                if region and region.press then
-                    local ok, started = pcall(region.press, m)
-                    if ok and started then
-                        active_region = region
-                    end
-                end
-                return ""
-            end
             in_panel_gesture = false
             return native -- the editor: untouched native click / word-select
         end
