@@ -173,11 +173,11 @@ return function(c)
         LvimUiMsgAreaMatch = { fg = col(ma.match, "red"), bold = true }, -- the typed query inside an item
 
         -- ── Picker (the finder prompt + its panes) ─────────────────────────────────────────────────────
-        -- The search prompt (the same look as lvim-fuzzy's lfz / lvc): the badge before the query a little brighter than a
-        -- plain badge (its own accent blended in), the typed field half way back to the field's own tint — paler than the badge.
+        -- The search prompt (the same look as lvim-fuzzy's lfz / lvc): ONE background for the whole bar — the badge before the
+        -- query (the magnifier) is on the field's own tint, only its colour differs.
         LvimUiPickerPrompt = {
             fg = col(pk.prompt, "blue"),
-            bg = hl.blend(col(pk.prompt, "blue"), mtint(col(pk.prompt, "blue"), T.badge), 0.18),
+            bg = hl.blend(mtint(col(pk.prompt, "blue"), T.badge), mtint(col(pk.input, "blue"), T.input), 0.5),
             bold = true,
         },
         LvimUiPickerInput = {
