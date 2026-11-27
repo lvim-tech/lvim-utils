@@ -16,6 +16,22 @@ local M = {}
 ---@field available fun(): boolean
 ---@field stop fun()
 
+--- A program of the lvim tools: on PATH, else where their installers put it (`$XDG_BIN_HOME` or `~/.local/bin`, which a Neovim started from a
+--- desktop launcher may not have on its PATH).
+---@param name string
+---@return string?
+function M.which(name)
+    local p = vim.fn.exepath(name)
+    if p ~= "" then
+        return p
+    end
+    for _, dir in ipairs({ vim.env.XDG_BIN_HOME or "", vim.fn.expand("~/.local/bin") }) do
+        if dir ~= "" and vim.fn.executable(dir .. "/" .. name) == 1 then
+            return dir .. "/" .. name
+        end
+    end
+end
+
 --- Make a client.
 ---@param opts { tool: string, plugins?: table }
 ---@return LvimUtilsPluginHost
@@ -27,8 +43,7 @@ function M.new(opts)
 
     ---@return string?
     local function engine()
-        local p = vim.fn.exepath("lvim-plugin")
-        return p ~= "" and p or nil
+        return M.which("lvim-plugin")
     end
 
     ---@param line string
