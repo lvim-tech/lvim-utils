@@ -16,107 +16,70 @@ local M = {}
 ---@field available fun(): boolean
 ---@field stop fun()
 
+--- The programs found, remembered for a few seconds (every request would otherwise look for the program again).
+local found = {} ---@type table<string, { path: string, at: integer, search: string }>
+
 --- A program of the lvim tools: on PATH, else where their installers put it (`$XDG_BIN_HOME` or `~/.local/bin`, which a Neovim started from a
 --- desktop launcher may not have on its PATH).
 ---@param name string
 ---@return string?
 function M.which(name)
+    local f = found[name]
+    local now = vim.uv.now()
+    -- what was found a moment ago stands while the places searched (`$PATH`, the bin dirs) are the same
+    local search = (vim.env.PATH or "") .. "|" .. (vim.env.XDG_BIN_HOME or "")
+    if f and f.search == search and now - f.at < 5000 then
+        return f.path
+    end
+    local path
     local p = vim.fn.exepath(name)
     if p ~= "" then
-        return p
-    end
-    for _, dir in ipairs({ vim.env.XDG_BIN_HOME or "", vim.fn.expand("~/.local/bin") }) do
-        if dir ~= "" and vim.fn.executable(dir .. "/" .. name) == 1 then
-            return dir .. "/" .. name
+        path = p
+    else
+        for _, dir in ipairs({ vim.env.XDG_BIN_HOME or "", vim.fn.expand("~/.local/bin") }) do
+            if dir ~= "" and vim.fn.executable(dir .. "/" .. name) == 1 then
+                path = dir .. "/" .. name
+                break
+            end
         end
     end
+    -- only what was found is remembered: a program installed a moment ago is seen at once
+    found[name] = path and { path = path, at = now, search = search } or nil
+    return path
 end
 
 --- Make a client.
 ---@param opts { tool: string, plugins?: table }
 ---@return LvimUtilsPluginHost
 function M.new(opts)
-    local job ---@type integer?
-    local next_id = 0
-    local pending = {} ---@type table<integer, fun(result: any, err: string?)>
-    local carry = ""
-
-    ---@return string?
-    local function engine()
-        return M.which("lvim-plugin")
-    end
-
-    ---@param line string
-    local function handle(line)
-        if line == "" then
-            return
-        end
-        local ok, msg = pcall(vim.json.decode, line)
-        -- a message with neither a result nor an error (`{"id":N,"keepalive":S}`: a call waiting for a person) is no answer
-        if ok and type(msg) == "table" and msg.id and pending[msg.id] and (msg.result ~= nil or msg.error ~= nil) then
-            local cb = pending[msg.id]
-            pending[msg.id] = nil
-            cb(msg.result, msg.error)
-        end
-    end
-
-    ---@return boolean
-    local function ensure()
-        if job then
-            return true
-        end
-        local exe = engine()
-        if not exe then
-            return false
-        end
-        local argv = { exe, "host", "--tool", opts.tool }
-        if type(opts.plugins) == "table" and next(opts.plugins) ~= nil then
-            vim.list_extend(argv, { "--plugins", vim.json.encode(opts.plugins) })
-        end
-        job = vim.fn.jobstart(argv, {
-            on_stdout = function(_, data)
-                for i, chunk in ipairs(data) do
-                    if i == 1 then
-                        chunk = carry .. chunk
-                        carry = ""
-                    end
-                    if i == #data then
-                        carry = chunk
-                    else
-                        vim.schedule_wrap(handle)(chunk)
-                    end
-                end
-            end,
-            on_exit = function()
-                job = nil
-                for id, cb in pairs(pending) do
-                    pending[id] = nil
-                    pcall(cb, nil, "the plugin host stopped")
-                end
-            end,
-        })
-        if job <= 0 then
-            job = nil
-            return false
-        end
-        return true
-    end
+    local client = require("lvim-utils.jsonl").new({
+        argv = function()
+            local exe = M.which("lvim-plugin")
+            if not exe then
+                return nil
+            end
+            local argv = { exe, "host", "--tool", opts.tool }
+            if type(opts.plugins) == "table" and next(opts.plugins) ~= nil then
+                vim.list_extend(argv, { "--plugins", vim.json.encode(opts.plugins) })
+            end
+            return argv
+        end,
+        missing = "no plugin host (`lvim-plugin` is not on PATH)",
+        stopped = "the plugin host stopped",
+        -- what the host says on its standard error (a broken plugin manifest, a broken override file) is shown once
+        on_stderr = function(line)
+            vim.notify("lvim-plugin: " .. line, vim.log.levels.WARN)
+        end,
+    })
 
     local host = {}
 
     function host.available()
-        return engine() ~= nil
+        return M.which("lvim-plugin") ~= nil
     end
 
     function host.raw(method, fields, cb)
-        if not ensure() then
-            return vim.schedule(function()
-                cb(nil, "no plugin host (`lvim-plugin` is not on PATH)")
-            end)
-        end
-        next_id = next_id + 1
-        pending[next_id] = cb
-        vim.fn.chansend(job, vim.json.encode(vim.tbl_extend("force", { id = next_id, method = method }, fields)) .. "\n")
+        client.request(vim.tbl_extend("force", { method = method }, fields), cb)
     end
 
     function host.call(plugin, call, params, cb)
@@ -127,10 +90,7 @@ function M.new(opts)
     end
 
     function host.stop()
-        if job then
-            pcall(vim.fn.chansend, job, vim.json.encode({ method = "quit" }) .. "\n")
-            job = nil
-        end
+        client.stop()
     end
 
     return host
