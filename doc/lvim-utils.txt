@@ -81,19 +81,19 @@ values.
           geometry = {
               float = {
                   height = 0.7, width = 0.9,
-                  height_auto = true, width_auto = false,
+                  height_auto = true, height_min = 10, width_auto = false,
                   backdrop = { enabled = true, mode = "dim",
                       dim = { amount = 0.4 }, darken = { amount = 0.3 } },
                   keep_focus = false, auto_hide = true,
               },
               area = {
-                  height = 0.5, height_peek = 0.7, height_auto = true,
+                  height = 0.5, height_peek = 0.7, height_auto = true, height_min = 10,
                   backdrop = { enabled = true, mode = "dim",
                       dim = { amount = 0.4 }, darken = { amount = 0.3 } },
                   keep_focus = true, auto_hide = false,
               },
               bottom = {
-                  height = 0.5, height_peek = 0.7, height_auto = true,
+                  height = 0.5, height_peek = 0.7, height_auto = true, height_min = 10,
                   backdrop = { enabled = true, mode = "dim",
                       dim = { amount = 0.4 }, darken = { amount = 0.3 } },
                   keep_focus = true, auto_hide = false,

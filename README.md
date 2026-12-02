@@ -110,6 +110,7 @@ require("lvim-utils").setup({
                 height = 0.7,
                 width = 0.9,
                 height_auto = true, -- height is a MAXIMUM (content-fit up to it)
+                height_min = 10, -- rows kept for a short list while its preview can fill them
                 width_auto = false, -- width is EXACT
                 backdrop = { enabled = true, mode = "dim", dim = { amount = 0.4 }, darken = { amount = 0.3 } },
                 keep_focus = false, -- move focus to the opened file
@@ -119,6 +120,7 @@ require("lvim-utils").setup({
                 height = 0.5,
                 height_peek = 0.7, -- height cap of the `dynamic` preview peek float above the list
                 height_auto = true,
+                height_min = 10,
                 backdrop = { enabled = true, mode = "dim", dim = { amount = 0.4 }, darken = { amount = 0.3 } },
                 keep_focus = true, -- keep focus IN the dock after opening a file
                 auto_hide = false, -- the dock STAYS open
@@ -127,6 +129,7 @@ require("lvim-utils").setup({
                 height = 0.5,
                 height_peek = 0.7,
                 height_auto = true,
+                height_min = 10,
                 backdrop = { enabled = true, mode = "dim", dim = { amount = 0.4 }, darken = { amount = 0.3 } },
                 keep_focus = true,
                 auto_hide = false,

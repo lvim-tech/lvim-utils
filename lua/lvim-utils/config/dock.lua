@@ -26,6 +26,9 @@
 ---@class LvimUtilsDockLayoutGeometry
 ---@field height      number   Fraction 0.1..1.0 of the screen height (area/bottom are also clamped to the room).
 ---@field height_auto boolean  true → `height` is a MAXIMUM (content-fit UP TO it); false → EXACT/fixed height.
+---@field height_min? number   With `height_auto`: a list-with-preview surface (a finder, lvim-space) does not fit
+---                            below this (> 1 = rows, ≤ 1 = a fraction of the screen) while its preview has that
+---                            much to show, up to `height`.
 ---@field height_peek? number  DOCKED layouts only (area/bottom): the height cap of the `dynamic` PREVIEW peek
 ---                            float above the list (same units as `height`). `float` carries no such key.
 ---@field width?      number   Fraction 0.1..1.0 of the screen width — FLOAT ONLY (area/bottom are full-width and
@@ -73,6 +76,8 @@ return {
     -- its own size — each resolves its slot via `dock.slot(layout)`. Control-center's "Utils" panel edits THIS.
     --   height / width — fraction 0.1..1.0 of the screen; area/bottom are full-width (width ignored).
     --   height_auto / width_auto — true → the value is a MAXIMUM (content-fit up to it); false → EXACT/fixed.
+    --   height_min — with height_auto: the rows a list-with-preview surface keeps for a short list, as far as
+    --     its preview has something to show in them.
     --   height_peek — the height cap of the `dynamic` PREVIEW: a peek FLOAT above the list (the third rotation
     --     position, after right / left). DOCKED layouts only (area / bottom): the peek lives in the editor's own
     --     space ABOVE the dock, which a centred float does not have — so `float` carries no such key. Same units
@@ -87,6 +92,7 @@ return {
             height = 0.7,
             width = 0.9,
             height_auto = true,
+            height_min = 10,
             width_auto = false,
             backdrop = { enabled = true, mode = "dim", dim = { amount = 0.4 }, darken = { amount = 0.3 } },
             keep_focus = false,
@@ -98,6 +104,7 @@ return {
             height = 0.5,
             height_peek = 0.7,
             height_auto = true,
+            height_min = 10,
             backdrop = { enabled = true, mode = "dim", dim = { amount = 0.4 }, darken = { amount = 0.3 } },
             keep_focus = true,
             auto_hide = false,
@@ -106,6 +113,7 @@ return {
             height = 0.5,
             height_peek = 0.7,
             height_auto = true,
+            height_min = 10,
             backdrop = { enabled = true, mode = "dim", dim = { amount = 0.4 }, darken = { amount = 0.3 } },
             keep_focus = true,
             auto_hide = false,
