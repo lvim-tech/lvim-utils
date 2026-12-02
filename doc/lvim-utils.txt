@@ -40,6 +40,10 @@ Requires Neovim >= 0.12. The former ui/notify/msgarea/picker/dashboard/cmdline
 /chrome/gx modules moved to their OWN plugins in the monorepo split — see
 |lvim-utils-split|.
 
+Requires no other plugin. Optional: lvim-colorscheme (palette sync), lvim-ui
+(the dock menus), lvim-msgarea (descend into the message area), sqlite.lua
+(the sqlite store backend).
+
 ==============================================================================
 2. SETUP                                                  *lvim-utils-setup*
 

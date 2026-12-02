@@ -6,6 +6,7 @@ return {
     requires = {},
     optional = {
         "lvim-tech/lvim-colorscheme",
+        "lvim-tech/lvim-icons",
         "lvim-tech/lvim-msgarea",
         "lvim-tech/lvim-ui",
         "kkharji/sqlite.lua",

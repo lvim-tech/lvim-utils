@@ -28,7 +28,8 @@ Modules:
 
 ## Installation
 
-Requires Neovim >= 0.12.
+Requires Neovim >= 0.12; no other plugin is required. Optional: `lvim-colorscheme` (palette sync), `lvim-ui` (the dock menus),
+`lvim-msgarea` (the dock's descend into the message area) and `kkharji/sqlite.lua` (the `sqlite` store backend).
 
 ### lvim-installer (recommended)
 
