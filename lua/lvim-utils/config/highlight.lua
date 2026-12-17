@@ -25,7 +25,10 @@ return function(c)
 
     -- The theme spec. On the very first factory call the config module may still be mid-load (`ui` not set
     -- yet) → the file's own defaults apply; every rebuild picks up the user's values.
+    -- A require of a mid-load module normally raises, but under `nvim --startuptime` it returns the
+    -- loader's placeholder instead, so only a table counts as a loaded config.
     local ok_cfg, cfg = pcall(require, "lvim-utils.config")
+    ok_cfg = ok_cfg and type(cfg) == "table"
     local ui_cfg = (ok_cfg and cfg.ui) or {}
     local spec = ok_cfg and cfg.ui or require("lvim-utils.config.ui")
     local T = ui_cfg.tint or spec.tint
