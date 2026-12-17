@@ -36,7 +36,7 @@ every other plugin builds on. It owns:
   - an icon-provider facade (|lvim-utils-icons|) and shared helpers
     (|lvim-utils-utils|).
 
-Requires Neovim >= 0.12. The former ui/notify/msgarea/picker/dashboard/cmdline
+Requires Neovim >= 0.13. The former ui/notify/msgarea/picker/dashboard/cmdline
 /chrome/gx modules moved to their OWN plugins in the monorepo split — see
 |lvim-utils-split|.
 
