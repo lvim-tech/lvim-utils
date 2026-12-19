@@ -343,6 +343,11 @@ return function(c)
         LvimUiPeekFactDot = { fg = c.comment },
         -- what the machine lacks for a full preview (a program that is not installed), under the facts
         LvimUiPeekFactMissing = { fg = col(pe.fact_missing, "red") },
+        -- "Open with…" (lvc aO, lfz ctrl-o, the picker's <C-o>, the commander's aO): the program that opens the file now
+        -- (★ and its name) yellow, the other names teal, both bold; the command lines blue — as the terminal tools draw it
+        LvimUiChoiceDefault = { fg = col(pe.fact_value, "yellow"), bold = true },
+        LvimUiChoiceName = { fg = c.teal or c.cyan or c.blue, bold = true },
+        LvimUiChoiceCommand = { fg = col(pe.fact_label, "blue") },
         LvimUiPeekGroup = { fg = col(pe.kind, "green"), bold = true }, -- the file NAME (tail)
         LvimUiPeekGroupIcon = { fg = a_sep }, -- the ▸/▾ fold arrows
         LvimUiPeekDir = { fg = col(pe.file, "yellow") }, -- the file PATH (dir)
